@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SheetFinder | Match vessels to receivers</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+<style>
+:root{--ink:#17231f;--muted:#718079;--line:#e5ebe7;--bg:#f5f7f5;--green:#176b4b;--mint:#e5f3ec;--warn:#8a5844;--warn-bg:#f6f1ed}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,Arial,sans-serif}header{background:#fff;border-bottom:1px solid var(--line);padding:19px max(24px,calc((100vw - 1120px)/2));display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.brand{display:flex;gap:11px;align-items:center;font-weight:800;font-size:20px}.logo{width:38px;height:38px;border-radius:13px;background:var(--green);color:#fff;display:grid;place-items:center;font-size:20px}.nav-link{color:var(--green);text-decoration:none;font-weight:700;font-size:14px;background:var(--mint);padding:9px 14px;border-radius:10px}main{max-width:1080px;margin:38px auto;padding:0 22px}.hero h1{font-size:clamp(24px,3vw,32px);margin:8px 0}.hero p{color:var(--muted);margin:0;line-height:1.7}.eyebrow{color:var(--green);font-size:13px;font-weight:700}.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin:18px 0}.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 8px 28px #14251b08}.drop{border:2px dashed #c9d8cf;border-radius:14px;padding:22px;text-align:center;background:#fbfdfb;cursor:pointer;min-height:130px;display:grid;place-items:center}.drop:hover{border-color:var(--green);background:#f6fbf8}.drop strong{display:block;margin-bottom:6px;font-size:15px}.drop small{color:var(--muted);font-size:12px}.fname{margin-top:10px;font-size:13px;font-weight:700;color:var(--green);word-break:break-word}input[type=file]{display:none}.actions{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:14px}.btn{border:0;border-radius:10px;padding:12px 18px;background:var(--green);color:#fff;font-weight:700;cursor:pointer;font-size:14px}.btn:disabled{opacity:.4;cursor:not-allowed}.btn.secondary{background:#eef3ef;color:var(--ink)}.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:16px}.kpi{border:1px solid var(--line);border-radius:12px;padding:14px;background:#fcfdfc}.kpi b{display:block;font-size:22px;color:var(--green)}.kpi span{font-size:12px;color:var(--muted)}.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:12px;margin-top:14px;max-height:520px}table{width:100%;border-collapse:collapse;font-size:13px}th,td{border:1px solid var(--line);padding:9px 10px;text-align:center;vertical-align:middle}th{background:#f2f6f4;position:sticky;top:0;font-weight:700}.unmatched{background:var(--warn-bg);color:var(--warn);font-weight:700;border-radius:6px;padding:3px 8px;display:inline-block}h2{margin:0 0 10px;font-size:18px}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="logo">⇄</span><span>Receiver Matcher</span></div>
+  <a class="nav-link" href="masr-product-filter.html">Back to SheetFinder</a>
+</header>
+<main>
+  <section class="hero">
+    <div class="eyebrow">Shipment &amp; Receiver Tracker</div>
+    <h1>Match exported shipments with receivers</h1>
+    <p>Upload the exported shipments Excel and your receivers file.</p>
+  </section>
+
+  <section class="grid2">
+    <div class="card">
+      <div class="drop" id="dropShipments">
+        <div>
+          <strong>1. Exported shipments Excel</strong>
+          <small>Click or drop the exported shipments Excel file</small>
+          <div class="fname" id="shipmentsName">No file selected</div>
+        </div>
+        <input id="shipmentsInput" type="file" accept=".xlsx,.xls">
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="drop" id="dropReceivers">
+        <div>
+          <strong>2. Receivers Excel</strong>
+          <small>Click or drop your receivers Excel file</small>
+          <div class="fname" id="receiversName">No file selected</div>
+        </div>
+        <input id="receiversInput" type="file" accept=".xlsx,.xls">
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="actions">
+      <button class="btn secondary" id="clearBtn" type="button">Clear</button>
+      <button class="btn" id="exportBtn" disabled>Download matched Excel</button>
+    </div>
+    <div class="kpis">
+      <div class="kpi"><b id="kpiRows">0</b><span>Matched shipment rows</span></div>
+      <div class="kpi"><b id="kpiUnmatched">0</b><span>Unmatched vessels</span></div>
+      <div class="kpi"><b id="kpiReceivers">0</b><span>Receivers</span></div>
+    </div>
+  </section>
+
+  <section class="card" id="matchedCard" style="display:none">
+    <h2>Matched shipments</h2>
+    <div class="table-wrap" id="matchedWrap"></div>
+  </section>
+
+</main>
+
+<dialog id="sameFilesDialog" style="border:0;border-radius:18px;padding:0;width:min(440px,calc(100vw - 32px));box-shadow:0 24px 80px #12251c35;color:var(--ink)">
+  <div style="padding:24px">
+    <div style="font-weight:800;font-size:19px;margin:4px 0 10px">Both files are the same</div>
+    <p style="color:var(--muted);font-size:14px;line-height:1.65;margin:0 0 20px">Choose a different Excel file for this upload, or cancel.</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button id="cancelSameFiles" class="btn secondary" type="button">Cancel</button>
+      <button id="chooseDifferentFile" class="btn" type="button">Choose different file</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="swappedFilesDialog" style="border:0;border-radius:18px;padding:0;width:min(440px,calc(100vw - 32px));box-shadow:0 24px 80px #12251c35;color:var(--ink)">
+  <div style="padding:24px">
+    <div style="font-weight:800;font-size:19px;margin:4px 0 10px">Files appear to be in the wrong order</div>
+    <p style="color:var(--muted);font-size:14px;line-height:1.65;margin:0 0 20px">The Receivers file is in slot 1 and the shipment file is in slot 2.</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button id="closeSwappedFiles" class="btn secondary" type="button">Close</button>
+      <button id="swapFiles" class="btn" type="button">Swap files</button>
+    </div>
+  </div>
+</dialog>
+
+<script>
+const $ = s => document.querySelector(s);
+let shipmentsData = [];
+let receiversData = [];
+let matchedRows = [];
+let shipmentsFile = null;
+let receiversFile = null;
+let fileInputToReplace = null;
+
+const normVessel = v => String(v ?? '')
+  .normalize('NFKC')
+  .toLowerCase()
+  .replace(/\b(m\/?v|vessel|ship)\b/g, ' ')
+  .replace(/[^a-z0-9\u0600-\u06ff]+/g, ' ')
+  .trim();
+
+const parseNum = v => {
+  if (typeof v === 'number') return Number.isFinite(v) ? v : 0;
+  const n = Number(String(v ?? '').replace(/,/g, '').replace(/[$£€\s]/g, ''));
+  return Number.isFinite(n) ? n : 0;
+};
+
+function extractVesselFromText(text) {
+  const m = String(text ?? '').match(/\bmv\s+[a-z0-9]+(?:\s+[a-z0-9]+)?/i);
+  return m ? m[0].trim() : '';
+}
+
+function readSheetRows(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = e => {
+      try {
+        const wb = XLSX.read(e.target.result, { type: 'array' });
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        const grid = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', raw: false });
+
+        let headerIdx = grid.findIndex(row =>
+          row.some(c => /\b(vessel|ship|receiver|consignee|buyer|importer|commodity|quantity|qty)\b/i.test(String(c)))
+        );
+        if (headerIdx < 0) headerIdx = 0;
+
+        const rawHeaders = grid[headerIdx].map((h, i) => String(h ?? '').trim() || `Col_${i + 1}`);
+        const rows = [];
+
+        for (let i = headerIdx + 1; i < grid.length; i++) {
+          const row = grid[i];
+          const joined = row.join(' ').trim();
+          if (!joined || row.some(cell => /^total$/i.test(String(cell ?? '').trim()))) continue;
+          const obj = {};
+          rawHeaders.forEach((h, idx) => {
+            const val = String(row[idx] ?? '').trim();
+            if (!val) return;
+            obj[h] = obj[h] ? `${obj[h]} ${val}` : val;
+          });
+          rows.push(obj);
+        }
+        resolve(rows);
+      } catch (err) {
+        reject(err);
+      }
+    };
+    reader.onerror = reject;
+    reader.readAsArrayBuffer(file);
+  });
+}
+
+function classifyFileRows(rows) {
+  const headers = Object.keys(rows[0] || {}).map(key => key.toLowerCase().replace(/[^a-z0-9]+/g, ''));
+  const hasVessel = headers.some(key => /vessel|ship/.test(key));
+  if (!hasVessel) return 'unknown';
+  if (headers.some(key => /receiver|consignee|buyer|importer|client|customer/.test(key))) return 'receivers';
+  const shipmentFields = headers.filter(key => /commodity|product|charter|ets|etd|quantity|qty|tonnage/.test(key)).length;
+  if (shipmentFields >= 2) return 'shipments';
+  return 'unknown';
+}
+
+async function filesAreIdentical(first, second) {
+  if (first.size !== second.size) return false;
+  const [firstBuffer, secondBuffer] = await Promise.all([
+    first.arrayBuffer(),
+    second.arrayBuffer()
+  ]);
+  const firstBytes = new Uint8Array(firstBuffer);
+  const secondBytes = new Uint8Array(secondBuffer);
+  return firstBytes.every((byte, index) => byte === secondBytes[index]);
+}
+
+function pickField(row, patterns) {
+  const keys = Object.keys(row);
+  for (const pat of patterns) {
+    const k = keys.find(key => pat.test(key.trim()));
+    if (k && String(row[k] ?? '').trim()) return String(row[k]).trim();
+  }
+  return '';
+}
+
+function computeMatches() {
+  if (!shipmentsData.length || !receiversData.length) {
+    matchedRows = [];
+    renderAll();
+    return;
+  }
+
+  const receiverMap = new Map();
+  receiversData.forEach(r => {
+    const vesselRaw = pickField(r, [/vessel/i, /ship/i, /item/i, /col_2/i]);
+    const receiverRaw = pickField(r, [/receiver/i, /consignee/i, /buyer/i, /importer/i, /client/i, /customer/i, /col_3/i]);
+    const key = normVessel(vesselRaw);
+    if (key && receiverRaw) receiverMap.set(key, receiverRaw);
+  });
+
+  let unmatchedCount = 0;
+  const validShipments = [];
+  for (const row of shipmentsData) {
+    const vessel =
+      pickField(row, [/^vessel\s*name$/i, /vessel/i, /ship/i]) ||
+      extractVesselFromText(Object.values(row).join(' '));
+    if (!vessel) break;
+    validShipments.push({ row, vessel });
+  }
+
+  matchedRows = validShipments.map(({ row: r, vessel }, idx) => {
+    const commodity = pickField(r, [/commodity/i, /product/i, /item/i]);
+    const charter = pickField(r, [/charter/i]);
+    const ets = pickField(r, [/ets/i, /eta/i, /date/i]);
+    const qty = parseNum(pickField(r, [/quantity/i, /qty/i, /tonnage/i, /volume/i]));
+    const key = normVessel(vessel);
+    const receiver = receiverMap.get(key) || '';
+    if (!receiver) unmatchedCount++;
+
+    return {
+      'No.': idx + 1,
+      'Vessel Name': vessel,
+      'Receiver': receiver,
+      'Charter': charter,
+      'Commodity': commodity,
+      'ETS': ets,
+      'Quantity': qty
+    };
+  });
+
+  $('#kpiRows').textContent = String(matchedRows.length);
+  $('#kpiUnmatched').textContent = String(unmatchedCount);
+  $('#kpiReceivers').textContent = String(new Set(matchedRows.map(row => row.Receiver).filter(Boolean)).size);
+  $('#exportBtn').disabled = !matchedRows.length;
+  renderAll();
+}
+
+function buildTable(rows, markUnmatched = false) {
+  if (!rows.length) return document.createElement('div');
+  const headers = Object.keys(rows[0]);
+  const table = document.createElement('table');
+  const thead = document.createElement('thead');
+  const hr = document.createElement('tr');
+  headers.forEach(h => {
+    const th = document.createElement('th');
+    th.textContent = h;
+    hr.append(th);
+  });
+  thead.append(hr);
+  table.append(thead);
+
+  const tbody = document.createElement('tbody');
+  rows.forEach(r => {
+    const tr = document.createElement('tr');
+    headers.forEach(h => {
+      const td = document.createElement('td');
+      const val = r[h];
+      if (h === 'Receiver' && markUnmatched && !val) {
+        const span = document.createElement('span');
+        span.className = 'unmatched';
+        span.textContent = 'Not found';
+        td.append(span);
+      } else if (typeof val === 'number') {
+        td.textContent = val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      } else {
+        td.textContent = String(val ?? '');
+      }
+      tr.append(td);
+    });
+    tbody.append(tr);
+  });
+  table.append(tbody);
+  return table;
+}
+
+function renderAll() {
+  const mCard = $('#matchedCard');
+  if (!matchedRows.length) {
+    mCard.style.display = 'none';
+    return;
+  }
+  mCard.style.display = 'block';
+  $('#matchedWrap').replaceChildren(buildTable(matchedRows, true));
+}
+
+async function exportMatchedXlsx() {
+  if (!matchedRows.length) return;
+  const wb = new ExcelJS.Workbook();
+
+  const ws1 = wb.addWorksheet('Matched Shipments');
+  const h1 = Object.keys(matchedRows[0]);
+  ws1.addRow(h1).font = { bold: true };
+  matchedRows.forEach(r => ws1.addRow(h1.map(k => r[k])));
+  ws1.columns.forEach(col => { col.width = 18; });
+
+  const buf = await wb.xlsx.writeBuffer();
+  const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'shipments-with-receivers.xlsx';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+
+$('#dropShipments').onclick = () => $('#shipmentsInput').click();
+$('#dropReceivers').onclick = () => $('#receiversInput').click();
+
+const sameFilesDialog = $('#sameFilesDialog');
+const swappedFilesDialog = $('#swappedFilesDialog');
+function showSameFilesDialog(input) {
+  fileInputToReplace = input;
+  sameFilesDialog.showModal();
+}
+
+function processUploadedFiles() {
+  if (shipmentsData.length && receiversData.length &&
+      classifyFileRows(shipmentsData) === 'receivers' &&
+      classifyFileRows(receiversData) === 'shipments') {
+    matchedRows = [];
+    $('#kpiRows').textContent = '0';
+    $('#kpiUnmatched').textContent = '0';
+    $('#kpiReceivers').textContent = '0';
+    $('#exportBtn').disabled = true;
+    renderAll();
+    if (!swappedFilesDialog.open) swappedFilesDialog.showModal();
+    return;
+  }
+  computeMatches();
+}
+
+$('#closeSwappedFiles').onclick = () => swappedFilesDialog.close();
+$('#swapFiles').onclick = () => {
+  [shipmentsFile, receiversFile] = [receiversFile, shipmentsFile];
+  [shipmentsData, receiversData] = [receiversData, shipmentsData];
+  $('#shipmentsName').textContent = shipmentsFile?.name || 'No file selected';
+  $('#receiversName').textContent = receiversFile?.name || 'No file selected';
+  swappedFilesDialog.close();
+  computeMatches();
+};
+
+$('#cancelSameFiles').onclick = () => {
+  fileInputToReplace = null;
+  sameFilesDialog.close();
+};
+
+$('#chooseDifferentFile').onclick = () => {
+  const input = fileInputToReplace;
+  fileInputToReplace = null;
+  sameFilesDialog.close();
+  input?.click();
+};
+
+sameFilesDialog.addEventListener('cancel', () => {
+  fileInputToReplace = null;
+});
+
+$('#shipmentsInput').onchange = async e => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  if (receiversFile && await filesAreIdentical(file, receiversFile)) {
+    e.target.value = '';
+    showSameFilesDialog(e.target);
+    return;
+  }
+  shipmentsFile = file;
+  $('#shipmentsName').textContent = file.name;
+  shipmentsData = await readSheetRows(file);
+  processUploadedFiles();
+};
+
+$('#receiversInput').onchange = async e => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  if (shipmentsFile && await filesAreIdentical(shipmentsFile, file)) {
+    e.target.value = '';
+    showSameFilesDialog(e.target);
+    return;
+  }
+  receiversFile = file;
+  $('#receiversName').textContent = file.name;
+  receiversData = await readSheetRows(file);
+  processUploadedFiles();
+};
+
+$('#exportBtn').onclick = exportMatchedXlsx;
+$('#clearBtn').onclick = () => {
+  shipmentsData = [];
+  receiversData = [];
+  matchedRows = [];
+  shipmentsFile = null;
+  receiversFile = null;
+  $('#shipmentsInput').value = '';
+  $('#receiversInput').value = '';
+  $('#shipmentsName').textContent = 'No file selected';
+  $('#receiversName').textContent = 'No file selected';
+  $('#kpiRows').textContent = '0';
+  $('#kpiUnmatched').textContent = '0';
+  $('#kpiReceivers').textContent = '0';
+  $('#exportBtn').disabled = true;
+  renderAll();
+};
+</script>
+</body>
+</html>

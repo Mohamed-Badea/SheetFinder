@@ -1,0 +1,549 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SheetFinder | Product row finder</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+<script src="sheetfinder-template.js"></script>
+<style>
+:root{--ink:#17231f;--muted:#718079;--line:#e5ebe7;--bg:#f5f7f5;--green:#176b4b;--mint:#e5f3ec;--orange:#d58540}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,Arial,sans-serif}header{background:#fff;border-bottom:1px solid var(--line);padding:19px max(24px,calc((100vw - 1120px)/2));display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.brand{display:flex;gap:11px;align-items:center;font-weight:800;font-size:20px}.logo{width:38px;height:38px;border-radius:13px;background:var(--green);color:white;display:grid;place-items:center;font-size:21px}.nav-link{color:var(--green);text-decoration:none;font-weight:700;font-size:14px;background:var(--mint);padding:9px 14px;border-radius:10px}.tag{font-size:12px;color:var(--muted)}main{max-width:1050px;margin:44px auto;padding:0 22px}.hero{margin-bottom:25px}.eyebrow{color:var(--green);font-size:13px;font-weight:bold}.hero h1{font-size:32px;margin:9px 0}.hero p{color:var(--muted);line-height:1.8;margin:0}.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:25px;margin:16px 0;box-shadow:0 8px 28px #14251b08}.drop{border:2px dashed #c9d8cf;border-radius:15px;min-height:160px;display:grid;place-items:center;text-align:center;padding:20px;background:#fbfdfb;cursor:pointer}.drop:hover{border-color:var(--green);background:#f6fbf8}.drop strong{display:block;font-size:17px;margin:8px}.drop small{color:var(--muted)}.plus{font-size:27px;color:var(--green);background:var(--mint);border-radius:13px;width:48px;height:48px;display:grid;place-items:center;margin:auto}input[type=file]{display:none}.actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:16px}.btn{border:0;border-radius:10px;padding:12px 17px;background:var(--green);color:#fff;font-weight:700;cursor:pointer;font-size:14px}.btn:disabled{opacity:.4;cursor:not-allowed}.btn.secondary{background:#eef3ef;color:var(--ink)}.hint{font-size:12px;color:var(--muted)}.files{display:grid;gap:10px;margin-top:18px}.file{border:1px solid var(--line);border-radius:12px;padding:13px 15px;display:flex;align-items:center;justify-content:space-between;gap:12px}.fname{font-weight:700}.fmeta{font-size:12px;color:var(--muted);margin-top:5px}.remove{border:0;background:#f6f1ed;color:#8a5844;border-radius:8px;padding:8px 10px;cursor:pointer}.options{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.options label{font-size:13px;color:var(--muted)}select,.country{padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink)}.country{width:210px}.hidden{display:none!important}.status{margin-top:15px;font-size:13px;color:var(--muted)}.result{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}.count{font-size:27px;font-weight:800;color:var(--green)}.result small{display:block;color:var(--muted);margin-top:4px}footer{text-align:center;padding:24px;color:var(--muted);font-size:12px}@media(max-width:600px){main{margin:27px auto}.hero h1{font-size:25px}.card{padding:18px}}
+</style>
+<style>
+/* Responsive layout for phones, tablets, and laptops */
+:root{--page-width:1050px;--page-gutter:clamp(14px,4vw,24px)}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{min-width:0;overflow-x:hidden;overflow-wrap:anywhere}
+header{padding-inline:max(var(--page-gutter),calc((100vw - 1006px)/2));min-height:70px}
+main{width:min(100%,var(--page-width));min-width:0}
+.card,.hero,.file,.result,.options{min-width:0}
+.card{overflow-wrap:anywhere}
+.hero h1{font-size:clamp(25px,3vw,32px);line-height:1.2}
+.options{width:100%;align-items:center}
+.options .country{width:auto;min-width:0;max-width:100%;flex:1 1 260px}
+select{max-width:100%;min-width:0}
+.actions{width:100%}
+.btn,.remove,#duplicateDialog button{min-height:44px}
+.btn{min-height:48px}
+.file{align-items:flex-start}
+.file>div:first-child,.fname,.fmeta{min-width:0;max-width:100%;overflow-wrap:anywhere;word-break:break-word}
+.file>div:first-child{flex:1 1 auto}
+.remove{flex:0 0 auto}
+dialog{max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);overflow:auto;overflow-wrap:anywhere}
+dialog p{overflow-wrap:anywhere;word-break:break-word}
+@media(max-width:600px){
+ header{min-height:62px;padding:12px 14px}
+ .brand{gap:9px;font-size:18px}
+ .logo{width:36px;height:36px}
+ main{margin:25px auto;padding:0 14px}
+ .hero{margin-bottom:20px}
+ .hero h1{font-size:25px}
+ .hero p{font-size:14px;line-height:1.65}
+ .card{padding:15px;border-radius:15px}
+ .drop{min-height:145px;padding:16px 12px}
+ .options{align-items:stretch;flex-direction:column;gap:9px}
+ .options label{font-size:13px}
+ .options .country{flex:none;width:100%;min-height:46px}
+ .actions{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+ .actions .btn,.actions select{width:100%;min-height:48px}
+ .file{gap:10px;padding:12px}
+ .fname{font-size:14px;line-height:1.4}
+ .fmeta,.hint,.status{font-size:13px;line-height:1.5}
+ .result{align-items:flex-start;flex-direction:column;gap:10px}
+ .count{font-size:25px}
+ footer{padding:20px 14px}
+ dialog{width:calc(100vw - 24px);padding:0}
+ dialog>div{padding:18px!important}
+}
+@media(max-width:360px){
+ .file{flex-wrap:wrap}
+ .file>div:first-child{flex-basis:100%}
+ .file .remove{width:100%}
+ .card{padding:13px}
+}
+@media(min-width:601px){
+ .options .country{min-width:260px}
+ .btn{min-height:46px}
+}
+</style>
+</head>
+<body><header><div class="brand"><span class="logo" aria-hidden="true"><svg width="23" height="23" viewBox="0 0 24 24" fill="none"><rect x="4" y="3.5" width="16" height="17" rx="3" stroke="currentColor" stroke-width="1.8"/><path d="M4.8 9h14.4M4.8 14.5h14.4M10 4v15.5M15 4v15.5" stroke="currentColor" stroke-width="1.5"/></svg></span> <span id="brandName">SheetFinder</span></div><a class="nav-link" href="receiver-match.html">Match Receivers</a></header>
+<main><section class="hero"><div class="eyebrow">From your files to a clear result</div><h1>Find matching rows in minutes</h1><p>Upload Excel, PDF, or screenshots. Export matching rows.</p></section>
+<section class="card"><div class="drop" id="drop"><div><div class="plus">＋</div><strong>Drop files here or browse your device</strong><small>Excel, PDF, or images — add multiple files</small></div><input id="picker" type="file" multiple accept=".xlsx,.xls,.pdf,image/*"></div><div class="files" id="files"></div><div class="actions"><button class="btn secondary" id="add">＋ Add files</button><span class="hint"></span></div></section>
+<section class="card"><div class="options"><label for="country" id="searchLabel">Search terms in table rows</label><input class="country" id="country" value="Egypt, egy, eg, egyptian, مصر" aria-label="Search terms"></div><div class="status" id="status" aria-live="polite" style="margin-top:16px;padding:12px 14px;border-radius:10px;background:#e5f3ec;color:#176b4b">Search the entered terms in table data from Excel, PDF, and images, then export matches in the shipment template.</div></section>
+<section class="card result"><div><div class="count" id="count">0 منتج</div><small id="summary">ارفع ملفات عشان تبدأ</small></div><select id="format" hidden aria-hidden="true"><option value="xlsx" selected>Excel</option></select><div class="actions" style="margin:0"><button class="btn secondary" id="preview" disabled>Preview rows</button><button class="btn" id="export" disabled>Download Excel</button></div></section>
+</main>
+<dialog id="previewDialog" style="border:0;border-radius:18px;padding:0;width:min(980px,calc(100vw - 24px));max-height:calc(100dvh - 24px);box-shadow:0 24px 80px #12251c35;color:var(--ink)"><div style="padding:22px"><h2 style="margin:4px 0 8px">Matching rows preview</h2><p id="previewSummary" style="color:var(--muted);margin:0 0 14px"></p><div id="previewTableWrap" style="max-height:65vh;overflow:auto;border:1px solid var(--line);border-radius:10px"></div><div style="margin-top:14px;display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap"><button id="donePreview" class="btn secondary" type="button">Close preview</button><button id="downloadPreview" class="btn" type="button">Download Excel</button></div></div></dialog>
+<dialog id="duplicateDialog" style="border:0;border-radius:18px;padding:0;width:min(440px,calc(100vw - 32px));box-shadow:0 24px 80px #12251c35;color:var(--ink)"><div style="padding:24px"><div style="font-weight:800;font-size:19px;margin:4px 0 10px">Some files were selected before</div><p id="duplicateNames" style="color:var(--muted);font-size:14px;line-height:1.65;margin:0 0 20px"></p><div style="display:flex;gap:10px;flex-wrap:wrap"><button id="skipDuplicates" class="btn secondary" type="button">Skip</button><button id="continueDuplicates" class="btn" type="button">Continue with duplicates</button></div></div></dialog>
+<dialog id="productDuplicateDialog" style="border:0;border-radius:18px;padding:0;width:min(480px,calc(100vw - 32px));box-shadow:0 24px 80px #12251c35;color:var(--ink)"><div style="padding:24px"><button id="closeProductDuplicate" aria-label="Close" style="float:right;border:0;background:#eef3ef;color:var(--muted);width:32px;height:32px;border-radius:50%;font-size:20px;cursor:pointer">×</button><div style="font-weight:800;font-size:19px;margin:4px 40px 10px 0">Identical rows found across files</div><p id="productDuplicateDetails" style="color:var(--muted);font-size:14px;line-height:1.65;margin:0 0 20px"></p><div style="display:flex;gap:10px;flex-wrap:wrap"><button id="keepOneProduct" class="btn secondary" type="button">Export one copy</button><button id="keepAllProducts" class="btn" type="button">Keep all rows</button></div></div></dialog>
+<script>
+const $=s=>document.querySelector(s), state=[];const picker=$('#picker');
+const sourceName=r=>r?.['Source File']??r?.['مصدر الملف']??'';
+function message(t){$('#status').textContent=t}function textMatch(v,terms){let s=String(v??'').toLowerCase().replace(/[ًٌٍَُِّْ]/g,'').trim();return terms.some(x=>s.includes(x.toLowerCase().trim()))}
+function countryTerms(){return $('#country').value.split(',').map(x=>x.trim()).filter(Boolean)}
+const tableHeaderAliases = new Set([
+ 'vessel', 'vessel name', 'ship', 'ship name', 'receiver', 'consignee', 'buyer', 'importer',
+ 'commodity', 'product', 'product name', 'item', 'item name', 'description',
+ 'quantity', 'qty', 'shipment quantity', 'tonnage', 'volume', 'amount',
+ 'charter', 'charterer', 'ets', 'etd', 'eta', 'departure date', 'arrival date', 'date',
+ 'code', 'item code', 'product code', 'sku', 'barcode', 'country', 'origin', 'source',
+ 'cargo', 'goods', 'material', 'weight', 'net weight', 'shipment',
+ 'اسم السفينة', 'السفينة', 'اسم الصنف', 'الصنف', 'اسم المنتج', 'المنتج', 'الكمية', 'المصدر', 'التاريخ'
+]);
+function normalizeHeader(value){return String(value??'').normalize('NFKC').toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]+/g,' ').trim()}
+function tableHeaderScore(values){
+ const tokens=normalizeHeader(values).split(/\s+/).filter(Boolean),occupied=new Set();
+ let score=0;
+ for(const alias of [...tableHeaderAliases].sort((a,b)=>b.length-a.length)){
+  const phrase=normalizeHeader(alias).split(/\s+/),matchStart=tokens.findIndex((_,start)=>phrase.every((token,index)=>tokens[start+index]===token&&!occupied.has(start+index)));
+  if(matchStart<0)continue;
+  phrase.forEach((_,index)=>occupied.add(matchStart+index));
+  score++;
+ }
+ return score;
+}
+function tableBodyLines(lines){
+ const headerIndex=lines.findIndex(line=>tableHeaderScore(line)>=2);
+ if(headerIndex<0)return [];
+ const rows=[];
+ for(const line of lines.slice(headerIndex+1)){
+  const value=String(line??'').trim();
+  if(!value)continue;
+  if(tableHeaderScore(value)>=2||/(?:^|\s)(?:grand\s+)?total(?:\s|$)/i.test(value))break;
+  rows.push(value);
+ }
+ return rows;
+}
+async function recognizeGridRows(image,ocr){
+ const source=document.createElement('canvas');
+ source.width=image.width;
+ source.height=image.height;
+ const sourceContext=source.getContext('2d',{willReadFrequently:true});
+ sourceContext.drawImage(image,0,0);
+ const pixels=sourceContext.getImageData(0,0,source.width,source.height).data;
+ const isDark=(x,y)=>{
+  const index=(y*source.width+x)*4;
+  return pixels[index]<80&&pixels[index+1]<80&&pixels[index+2]<80;
+ };
+ const horizontal=[],vertical=[];
+ for(let y=0;y<source.height;y++){
+  let count=0;
+  for(let x=0;x<source.width;x++)if(isDark(x,y))count++;
+  if(count>source.width*.65)horizontal.push(y);
+ }
+ const groupLines=positions=>{
+  const groups=[];
+  for(const position of positions){
+   const group=groups[groups.length-1];
+   if(!group||position-group[group.length-1]>2)groups.push([position]);
+   else group.push(position);
+  }
+  return groups.map(group=>Math.round(group.reduce((sum,value)=>sum+value,0)/group.length));
+ };
+ const horizontalLines=groupLines(horizontal);
+ if(horizontalLines.length<3)return [];
+ const gridTop=horizontalLines[0],gridBottom=horizontalLines[horizontalLines.length-1];
+ for(let x=0;x<source.width;x++){
+  let count=0;
+  for(let y=gridTop;y<=gridBottom;y++)if(isDark(x,y))count++;
+  if(count>(gridBottom-gridTop)*.65)vertical.push(x);
+ }
+ const verticalLines=groupLines(vertical);
+ if(verticalLines.length<3)return [];
+ const left=verticalLines[0]+2,right=verticalLines[verticalLines.length-1]-2;
+ const lines=[];
+ for(let row=0;row<horizontalLines.length-1;row++){
+  const top=horizontalLines[row]+2,bottom=horizontalLines[row+1]-2;
+  if(bottom-top<8||right-left<16)continue;
+  const scale=Math.max(2,Math.min(6,Math.round(210/(bottom-top))));
+  const crop=document.createElement('canvas');
+  crop.width=(right-left)*scale;
+  crop.height=(bottom-top)*scale;
+  const context=crop.getContext('2d');
+  context.imageSmoothingEnabled=true;
+  context.imageSmoothingQuality='high';
+  context.filter='grayscale(1) contrast(1.8)';
+  context.drawImage(image,left,top,right-left,bottom-top,0,0,crop.width,crop.height);
+  const result=await ocr.recognize(crop,'eng',{tessedit_pageseg_mode:'7'});
+  const text=result.data.text.trim();
+  if(text)lines.push(text);
+ }
+ return lines;
+}
+function refresh(){const f=$('#files'),dct=english?en:ar;f.innerHTML='';state.forEach((x,i)=>{let d=document.createElement('div');d.className='file';d.innerHTML=`<div><div class="fname"></div><div class="fmeta"></div></div><button class="remove" type="button"></button>`;d.querySelector('.fname').textContent=x.name;let remove=d.querySelector('.remove');remove.innerHTML='<svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 14h10l1-14M9 7V4h6v3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';remove.setAttribute('aria-label',dct.remove);remove.title=dct.remove;d.querySelector('.fmeta').textContent=x.kind==='sheet'?`${x.rows.length} ${dct.row} · ${x.headers.length} ${dct.column}${x.error?' · '+x.error:''}`:`${x.rows.length} ${dct.lines} · ${x.kind==='ocr'?dct.ocr:''}${x.error?' · '+x.error:''}`;remove.onclick=()=>{state.splice(i,1);refresh()};f.append(d)});updateResult()}
+function records(){let out=[];state.forEach(x=>{if(x.kind==='sheet'){x.rows.forEach(r=>{if(Object.values(r).some(v=>textMatch(v,countryTerms())))out.push({...r,'مصدر الملف':x.name})})}else{x.rows.forEach(line=>{if(textMatch(line,countryTerms()))out.push({'النص المستخرج':line,'مصدر الملف':x.name})})}});return out}
+function updateResult(){let n=records().length,dct=english?en:ar;$('#count').textContent=`${n} ${dct.product}`;$('#summary').textContent=state.length?`${dct.from} ${state.length} ${english?'files':'ملف'}${n?' — '+dct.readyDownload:''}`:dct.summary;$('#export').disabled=!n;$('#preview').disabled=!n}
+function showPreview(){let raw=records();if(!raw.length)return;let rows=templateRows(raw),headers=Object.keys(rows[0]),wrap=$('#previewTableWrap');wrap.replaceChildren();let table=document.createElement('table');table.style.cssText='border-collapse:collapse;width:100%;font-size:13px';let thead=document.createElement('thead'),headRow=document.createElement('tr');headers.forEach(h=>{let th=document.createElement('th');th.textContent=h;th.style.cssText='position:sticky;top:0;background:#fff;color:#111;padding:9px;text-align:center;border:1px solid #111;white-space:nowrap;font-weight:700';headRow.append(th)});thead.append(headRow);table.append(thead);let tbody=document.createElement('tbody');rows.forEach((r,i)=>{let tr=document.createElement('tr');headers.forEach(h=>{let td=document.createElement('td');td.textContent=String(r[h]??'');td.style.cssText=`padding:8px;border:1px solid #111;vertical-align:top;text-align:center;${i%2?'background:#fafafa;':''}`;tr.append(td)});tbody.append(tr)});table.append(tbody);wrap.append(table);$('#previewSummary').textContent=`${rows.length} matching rows from ${state.length} file${state.length===1?'':'s'}.` ;$('#previewDialog').showModal()}
+$('#preview').onclick=showPreview;$('#donePreview').onclick=()=>$('#previewDialog').close();$('#downloadPreview').onclick=()=>{$('#previewDialog').close();$('#export').click()};
+function parseSheet(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = event => {
+      try {
+        const workbook = XLSX.read(event.target.result, { type: 'array' });
+        const worksheet = workbook.Sheets[workbook.SheetNames[0]];
+        const grid = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: '', raw: false });
+        const headerScore = row => row.reduce(
+          (score, cell) => score + (tableHeaderAliases.has(normalizeHeader(cell)) ? 1 : 0),
+          0
+        );
+        const populatedCount = row => row.filter(cell => String(cell ?? '').trim()).length;
+
+        let headerIndex = grid.findIndex(row => headerScore(row) >= 2);
+        if (headerIndex < 0) {
+          headerIndex = grid.findIndex(row => headerScore(row) === 1 && populatedCount(row) >= 2);
+        }
+        if (headerIndex < 0) headerIndex = grid.findIndex(row => populatedCount(row) >= 2);
+        if (headerIndex < 0) headerIndex = grid.findIndex(row => populatedCount(row) > 0);
+        if (headerIndex < 0) {
+          resolve({ name: file.name, kind: 'sheet', rows: [], headers: [] });
+          return;
+        }
+
+        const columns = grid[headerIndex]
+          .map((value, index) => ({ name: String(value ?? '').trim(), index }))
+          .filter(column => column.name);
+        if (!columns.length) {
+          resolve({ name: file.name, kind: 'sheet', rows: [], headers: [] });
+          return;
+        }
+
+        let lastTableRow = grid.length - 1;
+        const filterRef = worksheet['!autofilter']?.ref;
+        if (filterRef) {
+          const range = XLSX.utils.decode_range(filterRef);
+          if (range.s.r <= headerIndex && range.e.r >= headerIndex) {
+            lastTableRow = Math.min(lastTableRow, range.e.r);
+          }
+        }
+
+        const rows = [];
+        let foundData = false;
+        for (let rowIndex = headerIndex + 1; rowIndex <= lastTableRow; rowIndex++) {
+          const row = grid[rowIndex] || [];
+          const values = columns.map(column => String(row[column.index] ?? '').trim());
+          if (!values.some(Boolean)) {
+            if (foundData) break;
+            continue;
+          }
+
+          const repeatedHeaderCount = columns.filter((column, index) =>
+            normalizeHeader(values[index]) === normalizeHeader(column.name)
+          ).length;
+          if (repeatedHeaderCount >= 2) break;
+          if (values.slice(0, 2).some(value => /^(?:grand\s+)?total$/i.test(value))) break;
+
+          const record = {};
+          columns.forEach((column, index) => {
+            const value = values[index];
+            if (!value) return;
+            record[column.name] = record[column.name] ? `${record[column.name]} ${value}` : value;
+          });
+          if (Object.keys(record).length) {
+            rows.push(record);
+            foundData = true;
+          }
+        }
+
+        resolve({ name: file.name, kind: 'sheet', rows, headers: columns.map(column => column.name) });
+      } catch (error) {
+        reject(error);
+      }
+    };
+    reader.onerror = reject;
+    reader.readAsArrayBuffer(file);
+  });
+}
+async function extract(file){
+ const ext=file.name.split('.').pop().toLowerCase();
+ if(['xlsx','xls'].includes(ext))return parseSheet(file);
+ if(ext==='pdf'){
+  try{
+   const pdfjs=await loadPDF(),pdf=await pdfjs.getDocument({data:await file.arrayBuffer()}).promise,lines=[];
+   for(let p=1;p<=pdf.numPages;p++){
+    const page=await pdf.getPage(p),content=await page.getTextContent(),groups=[];
+    for(const item of content.items){
+     if(!item.str?.trim())continue;
+     const y=item.transform?.[5]??0;
+     let group=groups.find(g=>Math.abs(g.y-y)<3);
+     if(!group){group={y,items:[]};groups.push(group)}
+     group.items.push({x:item.transform?.[4]??0,text:item.str.trim()});
+    }
+    lines.push(...groups.sort((a,b)=>b.y-a.y).map(g=>g.items.sort((a,b)=>a.x-b.x).map(i=>i.text).join(' ').trim()).filter(Boolean));
+   }
+   const textRows=tableBodyLines(lines);
+   if(textRows.length)return{name:file.name,kind:'text',rows:textRows,headers:[],error:''};
+
+   const t=await loadOCR(),ocrLines=[];
+   for(let p=1;p<=pdf.numPages;p++){
+    const page=await pdf.getPage(p),vp=page.getViewport({scale:2}),canvas=document.createElement('canvas');
+    canvas.width=vp.width;canvas.height=vp.height;
+    await page.render({canvasContext:canvas.getContext('2d'),viewport:vp}).promise;
+   const gridLines=await recognizeGridRows(canvas,t);
+   if(gridLines.length)ocrLines.push(...gridLines);
+   else{
+    const result=await t.recognize(canvas);
+    ocrLines.push(...result.data.text.split(/\n/).map(line=>line.trim()).filter(Boolean));
+   }
+   }
+   const rows=tableBodyLines(ocrLines);
+   return{name:file.name,kind:'ocr',rows,headers:[],error:rows.length?'':'No table header found'};
+  }catch(error){
+   return{name:file.name,kind:'text',rows:[],headers:[],error:'Could not read this PDF; check that it opens and try again'};
+  }
+ }
+ try{
+  const t=await loadOCR(),image=await createImageBitmap(file),gridLines=await recognizeGridRows(image,t);
+  image.close();
+  const result=gridLines.length?null:await t.recognize(file);
+  const lines=gridLines.length?gridLines:result.data.text.split(/\n/).map(line=>line.trim()).filter(Boolean),rows=tableBodyLines(lines);
+  return{name:file.name,kind:'ocr',rows,headers:[],error:rows.length?'':'No table header found'};
+ }catch(error){
+  return{name:file.name,kind:'ocr',rows:[],headers:[],error:'OCR could not start; try Excel or PDF'};
+ }
+}
+let ocrPromise;function loadOCR(){if(!ocrPromise)ocrPromise=new Promise((res,rej)=>{if(window.Tesseract)return res(window.Tesseract);let s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';s.onload=()=>res(window.Tesseract);s.onerror=rej;document.head.append(s)});return ocrPromise}let pdfPromise;function loadPDF(){if(!pdfPromise)pdfPromise=new Promise((res,rej)=>{if(window.pdfjsLib)return res(window.pdfjsLib);let s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';s.onload=()=>{pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';res(pdfjsLib)};s.onerror=rej;document.head.append(s)});return pdfPromise}
+async function fingerprint(file){let bytes=await file.arrayBuffer();if(globalThis.crypto?.subtle){let digest=await crypto.subtle.digest('SHA-256',bytes);return [...new Uint8Array(digest)].map(b=>b.toString(16).padStart(2,'0')).join('')}let a=new Uint8Array(bytes),hash=2166136261;for(let i=0;i<a.length;i++)hash=Math.imul(hash^a[i],16777619);return `${a.length}-${hash>>>0}`}
+function chooseDuplicateAction(names){return new Promise(resolve=>{let dlg=$('#duplicateDialog');$('#duplicateNames').textContent=`${names.join(', ')} ${names.length===1?'was':'were'} selected before. Choose whether to skip these copies or upload them again.`;let finish=()=>resolve(dlg.returnValue==='continue');dlg.addEventListener('close',finish,{once:true});$('#skipDuplicates').onclick=()=>{dlg.returnValue='skip';dlg.close()};$('#continueDuplicates').onclick=()=>{dlg.returnValue='continue';dlg.close()};dlg.returnValue='skip';dlg.showModal()})}
+async function addFiles(files){let seen=new Set(state.map(x=>x.fingerprint).filter(Boolean)),unique=[],duplicates=[],unsupported=[];for(const file of files){let ext=file.name.split('.').pop().toLowerCase(),isExcel=['xlsx','xls'].includes(ext),isImage=file.type.startsWith('image/')||/\.(png|jpe?g|gif|webp|bmp|tiff?)$/i.test(file.name),isDocument=ext==='pdf';if(!isExcel&&!isImage&&!isDocument){unsupported.push(file.name);continue}let hash=await fingerprint(file);if(seen.has(hash)){duplicates.push({file,hash});continue}seen.add(hash);unique.push({file,hash})}let includeDuplicates=duplicates.length?await chooseDuplicateAction(duplicates.map(x=>x.file.name)):false;let batch=includeDuplicates?[...unique,...duplicates]:unique;for(const {file,hash} of batch){message(`Reading ${file.name}...`);let entry=await extract(file);entry.fingerprint=hash;state.push(entry)}refresh();if(unsupported.length)message(`Supported: Excel, PDF, and images. Skipped: ${unsupported.join(', ')}`);else message(duplicates.length&&!includeDuplicates?`${duplicates.map(x=>x.file.name).join(', ')} were selected before and skipped.`:en.status)}
+$('#add').onclick=()=>picker.click();$('#drop').onclick=e=>{if(e.target!==picker)picker.click()};picker.onchange=()=>{addFiles([...picker.files]);picker.value=''};$('#drop').ondragover=e=>{e.preventDefault();$('#drop').style.borderColor='var(--green)'};$('#drop').ondragleave=()=>$('#drop').style.borderColor='';$('#drop').ondrop=e=>{e.preventDefault();$('#drop').style.borderColor='';addFiles([...e.dataTransfer.files])};$('#country').oninput=updateResult;
+function keyFor(row,kind){let keys=Object.keys(row).filter(k=>k!=='مصدر الملف'&&k!=='Source File'),tests={item:/^(item|product|product name|item name|description|اسم الصنف|اسم المنتج|الصنف|المنتج)$/i,code:/(^|\b)(code|item code|product code|sku|barcode|رقم الصنف|كود|باركود)(\b|$)/i,arrival:/arrival|arriv(e|al)|received|delivery date|تاريخ الوصول|تاريخ الاستلام|تاريخ الورود/i,price:/price|unit price|cost|السعر|سعر|التكلفة/i};let exact=keys.find(k=>tests[kind].test(String(k).trim()));if(exact)return exact;if(kind==='item')return keys.find(k=>/product|item|description|name|صنف|منتج|وصف/i.test(k)&&!/code|sku|barcode|كود/i.test(k));return undefined}
+function arrangedRows(rows){let out=[],extras=[];rows.forEach((r,i)=>{let itemKey=keyFor(r,'item'),codeKey=keyFor(r,'code'),dateKey=keyFor(r,'arrival'),priceKey=keyFor(r,'price');let item=r['النص المستخرج']||r[itemKey]||'';if(!item&&itemKey===undefined){let candidates=Object.keys(r).filter(k=>!/(مصر|egypt|egp|source file|مصدر الملف)/i.test(k));item=r[candidates[0]]||''}let src=sourceName(r);let base={'No.':i+1,'Item':item,'Source File':src,'Code':r[codeKey]||'','Arrival Date':r[dateKey]||'','Price':r[priceKey]||''};[itemKey,codeKey,dateKey,priceKey,'مصدر الملف','Source File','النص المستخرج'].filter(Boolean).forEach(k=>{if(!extras.includes(k))extras.push(k)});out.push({base,original:r})});let extraHeaders=[...new Set(rows.flatMap(r=>Object.keys(r)))].filter(k=>!extras.includes(k));return out.map(({base,original})=>{let row={...base};extraHeaders.forEach(k=>row[k]=original[k]??'');return row})}
+function parseLineRow(line){
+ const text=String(line??'').trim();
+ const cells=text.split('|').map(cell=>cell.trim());
+ while(cells[0]==='')cells.shift();
+ while(cells[cells.length-1]==='')cells.pop();
+ if(cells.length>=5){
+  if(/^\d+$/.test(cells[0]))cells.shift();
+  const vesselIndex=cells.findIndex(cell=>/^MV\s+/i.test(cell));
+  const ets=cells[cells.length-2]||'';
+  const quantity=cells[cells.length-1]||'';
+  if(vesselIndex>=0&&cells.length-vesselIndex>=5&&
+     /^(?:\d{1,2}-[A-Za-z]{3}|\d{4}-\d{2}-\d{2})$/.test(ets)&&
+     /^\d[\d,]*(?:\.\d+)?$/.test(quantity)){
+   return{
+    'Vessel Name':cells[vesselIndex],
+    'Charter':cells[vesselIndex+1]||'',
+    'Commodity':cells[vesselIndex+2]||'',
+    'ETS':ets,
+    'Quantity':quantity
+   };
+  }
+ }
+ const match=text.match(/^(\d+)?\s*(MV\s+[A-Za-z0-9 ._-]+?)\s+([A-Za-z0-9 .,&()-]+?)\s+((?:BRZ|UKR|US|EGY|ARG)\s+[A-Z]+|[A-Za-z]+\s+(?:WHEAT|CORN|BARLEY))\s+(\d{1,2}-[A-Za-z]{3}|\d{4}-\d{2}-\d{2})\s+([\d,]+(?:\.\d+)?)$/i);
+ if(!match)return null;
+ return{'Vessel Name':match[2].trim(),'Charter':match[3].trim(),'Commodity':match[4].trim(),'ETS':match[5].trim(),'Quantity':match[6].trim()};
+}
+function templateRows(rows) {
+  const norm = value => String(value).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const aliases = {
+    'Vessel Name': ['Vessel Name', 'Vessel', 'Ship Name', 'Ship'],
+    'Charter': ['Charter', 'Charterer'],
+    'Commodity': ['Commodity', 'Product Name', 'Product', 'Item Name', 'Description', 'Item'],
+    'ETS': ['ETS', 'ETD', 'ETA', 'Estimated Time of Sailing', 'Departure Date', 'Arrival Date'],
+    'Quantity': ['Quantity', 'Qty', 'Shipment Quantity', 'Tonnage', 'Volume', 'Amount']
+  };
+  const allKeys = [...new Set(rows.flatMap(row => Object.keys(row)))];
+  const picked = {};
+  for (const [field, names] of Object.entries(aliases)) {
+    let key = names
+      .map(name => allKeys.find(candidate => norm(candidate) === norm(name)))
+      .find(Boolean);
+    if (!key && field === 'Commodity') key = allKeys.find(candidate => norm(candidate) === 'item');
+    if (!key && field === 'ETS') key = allKeys.find(candidate => norm(candidate) === 'arrival date');
+    picked[field] = key;
+  }
+
+  return rows.map(row => {
+    const rawText = String(row['النص المستخرج'] ?? '').trim();
+    const parsed = rawText ? parseLineRow(rawText) : null;
+    const output = { 'Source': String(row.Source ?? '').trim() || sourceName(row) };
+    for (const field of Object.keys(aliases)) {
+      output[field] = parsed?.[field] ?? (picked[field] ? row[picked[field]] ?? '' : '');
+    }
+    if (rawText && !parsed) output.Commodity = rawText;
+    if (!Object.values(output).some((value, index) => index > 0 && String(value ?? '').trim())) {
+      const sourceFields = new Set(['Source', 'Source File', 'مصدر الملف']);
+      const rowText = Object.entries(row)
+        .filter(([field, value]) => !sourceFields.has(field) && String(value ?? '').trim())
+        .map(([field, value]) => `${field}: ${value}`)
+        .join(' | ');
+      if (rowText) output.Commodity = rowText;
+    }
+    return output;
+  });
+}
+
+function exactRowKey(r){
+  return Object.entries(r||{})
+    .filter(([k])=>!['Source File','مصدر الملف','No.','no.'].includes(k))
+    .map(([,v])=>String(v??'').normalize('NFKC').toLowerCase().replace(/\s+/g,' ').trim())
+    .filter(Boolean)
+    .join('|');
+}
+
+async function exportTemplateXlsx(rows) {
+  const mapped = templateRows(rows);
+  const workbook = new ExcelJS.Workbook();
+  workbook.creator = 'SheetFinder';
+  workbook.created = new Date();
+  const worksheet = workbook.addWorksheet('Sheet1', {
+    views: [{ showGridLines: false }],
+    pageSetup: {
+      orientation: 'landscape',
+      paperSize: 9,
+      fitToPage: true,
+      fitToWidth: 1,
+      fitToHeight: 1
+    }
+  });
+  const firstDataRow = 4;
+  const columnPairs = [
+    { start: 2, left: 'B', right: 'C' },
+    { start: 4, left: 'D', right: 'E' },
+    { start: 6, left: 'F', right: 'G' },
+    { start: 8, left: 'H', right: 'I' },
+    { start: 10, left: 'J', right: 'K' },
+    { start: 12, left: 'L', right: 'M' }
+  ];
+  worksheet.mergeCells('B2:M2');
+  worksheet.getCell('B2').value = 'Shipment (Month) Egypt BRZ CORN';
+  worksheet.getCell('B2').font = { bold: true, size: 14 };
+  worksheet.getCell('B2').alignment = { horizontal: 'center', vertical: 'middle' };
+  worksheet.getRow(2).height = 22;
+
+  columnPairs.forEach(pair => worksheet.mergeCells(3, pair.start, 3, pair.start + 1));
+  const fields = [
+    ['Source', 'B'],
+    ['Vessel Name', 'D'],
+    ['Charter', 'F'],
+    ['Commodity', 'H'],
+    ['ETS', 'J'],
+    ['Quantity', 'L']
+  ];
+  fields.forEach(([field, cell]) => {
+    worksheet.getCell(`${cell}3`).value = field;
+  });
+
+  worksheet.getColumn(1).width = 7;
+  [2, 4, 6, 8, 10, 12].forEach(column => {
+    worksheet.getColumn(column).width = 16;
+    worksheet.getColumn(column + 1).width = 16;
+  });
+
+  let quantityTotal = 0;
+  mapped.forEach((record, index) => {
+    const rowNumber = firstDataRow + index;
+    const serial = worksheet.getRow(rowNumber).getCell(1);
+    serial.value = index + 1;
+    serial.alignment = { horizontal: 'center', vertical: 'middle' };
+
+    columnPairs.forEach((pair, fieldIndex) => {
+      worksheet.mergeCells(rowNumber, pair.start, rowNumber, pair.start + 1);
+      const [field] = fields[fieldIndex];
+      let value = record[field] ?? '';
+      if (field === 'Quantity') {
+        const numeric = typeof value === 'number'
+          ? value
+          : Number(String(value).replace(/,/g, '').replace(/[$£€\s]/g, ''));
+        if (Number.isFinite(numeric)) {
+          quantityTotal += numeric;
+          if (typeof value === 'string' && value.trim()) value = numeric;
+        }
+      }
+      worksheet.getRow(rowNumber).getCell(pair.start).value = value;
+      worksheet.getRow(rowNumber).getCell(pair.start).alignment = {
+        horizontal: field === 'Quantity' ? 'right' : 'left',
+        vertical: 'middle',
+        wrapText: true
+      };
+    });
+    worksheet.getRow(rowNumber).height = 24;
+  });
+
+  const totalRow = firstDataRow + mapped.length;
+  columnPairs.forEach(pair => worksheet.mergeCells(totalRow, pair.start, totalRow, pair.start + 1));
+  worksheet.getCell(totalRow, 12).value = quantityTotal;
+  worksheet.getCell(totalRow, 12).alignment = { horizontal: 'right', vertical: 'middle' };
+  worksheet.getRow(totalRow).height = 24;
+
+  worksheet.eachRow((row, rowNumber) => {
+    row.eachCell({ includeEmpty: true }, cell => {
+      cell.border = {
+        top: { style: rowNumber === 3 || rowNumber === totalRow ? 'medium' : 'thin', color: { indexed: 64 } },
+        left: { style: 'thin', color: { indexed: 64 } },
+        bottom: { style: 'thin', color: { indexed: 64 } },
+        right: { style: 'thin', color: { indexed: 64 } }
+      };
+      if (rowNumber === 3 || rowNumber === totalRow) {
+        cell.font = { ...cell.font, bold: true };
+      }
+      if (rowNumber === 3) {
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE5F3EC' } };
+        cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+      }
+    });
+  });
+
+  workbook.calcProperties.fullCalcOnLoad = true;
+
+  downloadBlob(
+    new Blob([await workbook.xlsx.writeBuffer()], {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    }),
+    'egyptian-products.xlsx'
+  );
+}
+function downloadBlob(blob,name){let url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500)}
+function askProductDuplicateAction(groups,rows){return new Promise(resolve=>{let dlg=$('#productDuplicateDialog'),samples=groups.slice(0,5).map(ix=>{let r=rows[ix[0]]||{};let files=[...new Set(ix.map(i=>sourceName(rows[i])).filter(Boolean))];return `${r.Item||'Row'} — ${files.join(', ')}`});$('#productDuplicateDetails').textContent=`${groups.length} identical row${groups.length===1?'':'s'} appear in different files. ${samples.join(' | ')}${groups.length>5?' | …':''}`;let done=()=>resolve(dlg.returnValue||'cancel');dlg.addEventListener('close',done,{once:true});$('#keepOneProduct').onclick=()=>{dlg.returnValue='once';dlg.close()};$('#keepAllProducts').onclick=()=>{dlg.returnValue='all';dlg.close()};$('#closeProductDuplicate').onclick=()=>{dlg.returnValue='cancel';dlg.close()};dlg.returnValue='cancel';dlg.showModal()})}
+let english=true;const ar={};
+const en={brandTag:'Local product finder',privateTag:'',eyebrow:'From your files to a clear result',title:'Find matching rows in minutes',intro:'Upload Excel, PDF, or screenshots. Preview rows before exporting.',drop:'Drop files here or browse your device',types:'Excel, PDF, or images — add multiple files',add:'＋ Add files',hint:'',origin:'',auto:'',country:'Search terms in table rows',aria:'Search terms',status:'Search the entered terms in table data from Excel, PDF, and images, then export matches in the shipment template.',summary:'Upload files to get started',export:'Download matching rows Excel',remove:'Remove',row:'rows',column:'columns',lines:'table rows',ocr:'text extracted from image',noText:'No readable text found',ocrFail:'Could not read the file; try Excel or PDF',reading:'Reading',ready:'Files are ready. Review the results before downloading.',choose:'',orAdd:'',product:'products',from:'From',readyDownload:'ready to download'};
+function applyLanguage(){let d=en;document.documentElement.lang='en';document.documentElement.dir='ltr';document.querySelector('.eyebrow').textContent=d.eyebrow;document.querySelector('.hero h1').textContent=d.title;document.querySelector('.hero p').textContent=d.intro;document.querySelector('#drop strong').textContent=d.drop;document.querySelector('#drop small').textContent=d.types;$('#add').textContent=d.add;document.querySelector('.hint').textContent='';$('#searchLabel').textContent=d.country;$('#country').setAttribute('aria-label',d.aria);$('#status').textContent=d.status;$('#summary').textContent=state.length?`${d.from} ${state.length} files${records().length?' — '+d.readyDownload:''}`:d.summary;$('#export').textContent=d.export;refresh()}
+$('#export').onclick = async () => {
+  const raw = records();
+  if (!raw.length) return;
+
+  let exportRows = raw.slice();
+  let arranged = arrangedRows(raw);
+  const groups = new Map();
+  arranged.forEach((row, index) => {
+    const key = exactRowKey(row);
+    if (!key) return;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(index);
+  });
+  const crossFileGroups = [...groups.values()].filter(indices =>
+    new Set(indices.map(index => sourceName(raw[index]) || sourceName(arranged[index])).filter(Boolean)).size > 1
+  );
+  const choice = crossFileGroups.length
+    ? await askProductDuplicateAction(crossFileGroups, arranged)
+    : 'all';
+  if (choice === 'cancel') {
+    message('Export canceled.');
+    return;
+  }
+
+  if (choice === 'once') {
+    const remove = new Set();
+    crossFileGroups.forEach(indices => {
+      const mergedSource = [...new Set(indices.map(index => sourceName(raw[index]) || sourceName(arranged[index])).filter(Boolean))].join(', ');
+      arranged[indices[0]]['Source File'] = mergedSource;
+      raw[indices[0]] = { ...raw[indices[0]], Source: mergedSource };
+      if ('مصدر الملف' in arranged[indices[0]]) arranged[indices[0]]['مصدر الملف'] = mergedSource;
+      indices.slice(1).forEach(index => remove.add(index));
+    });
+    arranged = arranged.filter((_, index) => !remove.has(index));
+    exportRows = raw.filter((_, index) => !remove.has(index));
+  }
+
+  arranged.forEach((row, index) => { row['No.'] = index + 1; });
+  try {
+    await exportTemplateXlsx(exportRows);
+    message(`${arranged.length} rows exported in the shipment template. ${crossFileGroups.length ? 'Identical rows were checked.' : 'No identical rows found across files.'}`);
+  } catch (error) {
+    message('Could not create the Excel file. Check your connection and try again.');
+  }
+};
+applyLanguage();
+</script></body></html>
